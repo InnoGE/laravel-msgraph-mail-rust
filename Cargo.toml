@@ -1,0 +1,47 @@
+[package]
+name = "innoge-laravel-msgraph-mail"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+authors = ["Tim Geisendoerfer"]
+description = "Send Laravel Rust mail through the Microsoft Graph API"
+license = "MIT"
+repository = "https://github.com/InnoGE/laravel-msgraph-mail-rust"
+documentation = "https://docs.rs/innoge-laravel-msgraph-mail"
+readme = "README.md"
+keywords = ["laravel", "microsoft-graph", "office365", "mail"]
+categories = ["email"]
+publish = false
+include = ["/src/", "/tests/", "/README.md", "/LICENSE.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/SECURITY.md", "/Cargo.lock"]
+
+[lib]
+name = "innoge_msgraph_mail"
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "0.1.4", default-features = false }
+base64 = "0.23"
+pkcs8 = { version = "0.11", features = ["encryption", "std"] }
+ring = "0.17"
+bytes = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+
+[dev-dependencies]
+base64 = "0.23"
+serde_urlencoded = "0.7"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+strip = true
