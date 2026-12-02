@@ -3,36 +3,52 @@
 mod common;
 
 use common::{SEND_URL, fake, json};
-use innoge_msgraph_mail::MicrosoftGraph;
+use innoge_msgraph_mail::{GraphClient, MicrosoftGraph};
 use laravel::{
     Application,
+    http::Method,
     mail::{self, Message},
     testing::MakesConsoleRequests,
 };
 
 #[laravel::test]
-async fn application_config_replaces_the_environment_mailer() {
+async fn application_config_replaces_the_settings_of_the_mailer_and_the_graph_client() {
     let app = common::configure()
         .with_config(|config, _| {
-            config.mail.add_mailer(
-                "microsoft-graph",
-                MicrosoftGraph::new("other-tenant", "client-id").client_secret("s"),
-            );
+            config.set(MicrosoftGraph::new("other-tenant", "client-id").client_secret("s"));
         })
         .create();
+    let graph = app.resolve::<GraphClient>().await;
     app.scope(async || {
+        let other_token = "https://login.microsoftonline.com/other-tenant/oauth2/v2.0/token";
         let http = laravel::http::client::fake()
             .prevent_stray_requests()
-            .with(
-                "https://login.microsoftonline.com/other-tenant/oauth2/v2.0/token",
-                serde_json::json!({ "access_token": "t" }),
-            )
-            .with(SEND_URL, 202);
+            .with(other_token, serde_json::json!({ "access_token": "t" }))
+            .with(SEND_URL, 202)
+            .with("https://graph.microsoft.com/v1.0/me", 200);
+
         mail::to("reader@example.test")
             .send(Message::new().text("Hi"))
             .await
             .unwrap();
-        http.assert_sent_count(2);
+        graph
+            .request(Method::GET, "/me")
+            .await
+            .unwrap()
+            .send()
+            .await
+            .unwrap();
+
+        let token_requests = http
+            .sent()
+            .iter()
+            .filter(|request| request.url() == other_token)
+            .count();
+        assert_eq!(
+            token_requests, 2,
+            "the mailer and the injected client both use the override"
+        );
+        http.assert_not_sent(common::is_token_request);
     })
     .await;
 }

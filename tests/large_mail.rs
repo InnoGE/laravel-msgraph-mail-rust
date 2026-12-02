@@ -11,6 +11,8 @@ use laravel::{
 use serde_json::json;
 
 const MESSAGES: &str = "https://graph.microsoft.com/v1.0/users/sender@example.test/messages";
+const SENT_ITEMS: &str =
+    "https://graph.microsoft.com/v1.0/users/sender@example.test/mailFolders/sentitems/messages";
 const DRAFT: &str = "https://graph.microsoft.com/v1.0/users/sender@example.test/messages/draft-id";
 const UPLOAD: &str = "https://outlook.office.com/api/v2.0/upload-session";
 
@@ -32,11 +34,13 @@ fn draft_fake() -> client::HttpFake {
         .with(UPLOAD, 200)
         .with(&format!("{DRAFT}/*"), 202)
         .with(
+            &format!("{SENT_ITEMS}?*"),
+            json!({ "value": [{ "id": "sent-id" }] }),
+        )
+        // What a mailbox-wide search would find first when the sender also received the mail.
+        .with(
             &format!("{MESSAGES}?*"),
-            json!({ "value": [
-            { "id": "draft-copy", "isDraft": true },
-            { "id": "sent-id", "isDraft": false },
-        ] }),
+            json!({ "value": [{ "id": "inbox-copy" }] }),
         )
         .with(&format!("{MESSAGES}/sent-id/permanentDelete"), 204)
         .with(
@@ -98,13 +102,14 @@ async fn sends_large_mail_through_a_draft_and_an_upload_session() {
     .assert_sent(|request| request.url() == format!("{DRAFT}/send"))
     .assert_sent(|request| {
         request.method() == Method::GET
+            && request.url().starts_with(&format!("{SENT_ITEMS}?"))
             && request
                 .url()
                 .contains("internetMessageId+eq+%27%3Cabc%40example.test%3E%27")
     })
     .assert_sent(|request| request.url() == format!("{MESSAGES}/sent-id/permanentDelete"))
     .assert_not_sent(|request| {
-        request.url().ends_with("sendMail") || request.url().contains("draft-copy")
+        request.url().ends_with("sendMail") || request.url().contains("inbox-copy")
     });
 }
 

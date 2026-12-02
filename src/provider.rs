@@ -1,5 +1,8 @@
 use laravel::{
-    config::{Config, Env},
+    config::{
+        Config, Env,
+        mail::{CustomMailer, MailerConfig},
+    },
     container::Registrar,
     foundation::ServiceProvider,
     mail::Drivers,
@@ -19,12 +22,11 @@ pub const fn service_provider() -> MsGraphMailServiceProvider {
 }
 
 impl ServiceProvider for MsGraphMailServiceProvider {
-    /// Read the [`MicrosoftGraph`] section from the environment and add it as the
-    /// `microsoft-graph` mailer. Application config runs afterwards and can replace both.
+    /// Read the [`MicrosoftGraph`] section from the environment and add a `microsoft-graph`
+    /// mailer that uses it. Application config runs afterwards and can change the section.
     fn config(&self, config: &mut Config, env: &Env) {
-        let settings = MicrosoftGraph::from_env(env);
-        config.mail.add_mailer(DRIVER, settings.clone());
-        config.set(settings);
+        config.set(MicrosoftGraph::from_env(env));
+        config.mail.add_mailer(DRIVER, MailerConfig::custom(DRIVER));
     }
 
     fn register(&self, app: &mut Registrar) {
@@ -37,10 +39,16 @@ impl ServiceProvider for MsGraphMailServiceProvider {
     }
 }
 
-/// Register only the `microsoft-graph` driver. The transport is created on a mailer's first send.
+/// Register only the `microsoft-graph` driver. The transport is created on a mailer's first send,
+/// from the mailer's own settings or, for a mailer without settings, the [`MicrosoftGraph`] section.
 pub fn register(drivers: &mut Drivers) {
-    drivers.extend(DRIVER, async |_app, definition| {
-        MicrosoftGraphTransport::new(definition.settings::<MicrosoftGraph>()?)
-            .map_err(|error| laravel::Error::new(500, error))
+    drivers.extend(DRIVER, async |app, definition| {
+        let settings = match definition.config() {
+            MailerConfig::Custom(CustomMailer { settings: None, .. }) => {
+                app.config().section::<MicrosoftGraph>()
+            }
+            _ => definition.settings::<MicrosoftGraph>()?,
+        };
+        MicrosoftGraphTransport::new(settings).map_err(|error| laravel::Error::new(500, error))
     });
 }

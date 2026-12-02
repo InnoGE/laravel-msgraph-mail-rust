@@ -236,24 +236,18 @@ impl MicrosoftGraphTransport {
             "internetMessageId eq '{}'",
             internet_message_id.replace('\'', "''")
         );
-        let request = self.call(Method::GET, from, &["messages"]).await?;
+        // Only Sent Items: a copy the sender also received carries the same internetMessageId.
+        let request = self
+            .call(Method::GET, from, &["mailFolders", "sentitems", "messages"])
+            .await?;
         let response = send(
-            request.query([
-                ("$filter", filter.as_str()),
-                ("$select", "id,isDraft"),
-                ("$top", "5"),
-            ]),
+            request.query([("$filter", filter.as_str()), ("$select", "id")]),
             "finding the sent message",
         )
         .await?;
 
         let messages: Value = response.json()?;
-        Ok(messages["value"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|message| message["isDraft"] == false)
-            .and_then(|message| message["id"].as_str().map(str::to_owned)))
+        Ok(messages["value"][0]["id"].as_str().map(str::to_owned))
     }
 
     async fn delete_quietly(&self, from: &str, id: &str) {

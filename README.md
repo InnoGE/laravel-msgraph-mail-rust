@@ -37,10 +37,11 @@ two-line password reset.
 <a name="installation"></a>
 ## Installation
 
-The package requires Rust 1.99+ and Laravel Rust 0.1.4 or newer:
+The package requires Rust 1.99+ and Laravel Rust 0.1.4 or newer. It isn't on crates.io yet, so install it from
+GitHub:
 
 ```shell
-cargo add innoge-laravel-msgraph-mail
+cargo add innoge-laravel-msgraph-mail --git https://github.com/InnoGE/laravel-msgraph-mail-rust
 ```
 
 Then register the service provider in your application's `src/app.rs`:
@@ -74,7 +75,8 @@ The transport authenticates as a Microsoft Entra app with an application permiss
 <a name="configuring-the-mailer"></a>
 ### Configuring the Mailer
 
-The provider adds a `microsoft-graph` mailer that reads its settings from the environment. Add your credentials to the
+The provider reads a `MicrosoftGraph` config section from the environment and adds a `microsoft-graph` mailer that
+uses it. Add your credentials to the
 `.env` file and switch the default mailer:
 
 ```ini
@@ -95,8 +97,9 @@ primary SMTP address of a real mailbox in your tenant.
 Nothing contacts Microsoft while the application boots. The transport is created on the mailer's first send, so wrong
 settings fail that send with a `ConfigError`.
 
-To configure the mailer in code instead, or to add more mailers, use `MicrosoftGraph` in your `with_config` callback,
-which runs after the provider:
+To configure it in code instead, replace or change the section in your `with_config` callback, which runs after the
+provider. The `microsoft-graph` mailer and the [Graph client](#using-the-graph-client) both use the section. Further
+mailers take their own settings:
 
 ```rust
 use innoge_msgraph_mail::{MicrosoftGraph, service_provider};
@@ -107,21 +110,20 @@ let app = Application::configure()
         providers.add(service_provider());
     })
     .with_config(|config, _| {
-        // The provider's settings, read from the environment.
+        // Used by the `microsoft-graph` mailer and the Graph client.
+        config.set(MicrosoftGraph::new("tenant-id", "client-id").client_secret("secret"));
+
+        // A further mailer for the same app that keeps its mail in "Sent Items".
         let archive = config.section::<MicrosoftGraph>().clone().save_to_sent_items(true);
         config.mail.add_mailer("archive", archive);
-
-        config.mail.add_mailer(
-            "marketing",
-            MicrosoftGraph::new("tenant-id", "client-id").client_secret("another-secret"),
-        );
     })
     .create();
 # assert!(app.config().mail.mailers.contains_key("microsoft-graph"));
 ```
 
-If your application defines its own `mail` config section, add the `microsoft-graph` mailer there as well, because
-your section replaces the one the provider added to.
+If your application defines its own `mail` config section, add the mailer there as well with
+`mail.add_mailer("microsoft-graph", MailerConfig::custom("microsoft-graph"))`, because your section replaces the one
+the provider added to.
 
 <a name="certificate-authentication"></a>
 ### Certificate Authentication
@@ -215,7 +217,7 @@ asks for the recipient.
 
 The authenticated client behind the transport is available for your own Microsoft Graph calls. It caches its access
 token, percent-encodes path segments, and only ever sends the token to the Microsoft Graph API. The provider registers
-one built from the environment's settings, so you can inject it:
+one built from the `MicrosoftGraph` section, so you can inject it:
 
 ```rust,no_run
 use innoge_msgraph_mail::GraphClient;
