@@ -32,8 +32,6 @@ MAIL_MAILER=microsoft-graph
 Large attachments are sent through Microsoft Graph upload sessions automatically, so a 20 MB PDF works just like a
 two-line password reset.
 
-> This is a 0.x release, like Laravel Rust itself. Expect the API to change before 1.0.
-
 <a name="installation"></a>
 ## Installation
 

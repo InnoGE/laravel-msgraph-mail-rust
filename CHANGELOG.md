@@ -2,6 +2,10 @@
 
 All notable changes to `innoge-laravel-msgraph-mail` will be documented in this file.
 
+## 1.0.1 - 2026-12-03
+
+- First stable release; same features as 0.1.0.
+
 ## 0.1.0 - 2026-12-03
 
 - Port of `innoge/laravel-msgraph-mail` 3.x to Laravel Rust.
