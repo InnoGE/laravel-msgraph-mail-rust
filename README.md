@@ -37,11 +37,10 @@ two-line password reset.
 <a name="installation"></a>
 ## Installation
 
-The package requires Rust 1.99+ and Laravel Rust 0.1.4 or newer. It isn't on crates.io yet, so install it from
-GitHub:
+The package requires Rust 1.99+ and Laravel Rust 0.1.4 or newer:
 
 ```shell
-cargo add innoge-laravel-msgraph-mail --git https://github.com/InnoGE/laravel-msgraph-mail-rust
+cargo add innoge-laravel-msgraph-mail
 ```
 
 Then register the service provider in your application's `src/app.rs`:
