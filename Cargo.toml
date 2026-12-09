@@ -1,6 +1,6 @@
 [package]
 name = "innoge-laravel-msgraph-mail"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2024"
 rust-version = "1.99"
 authors = ["Tim Geisendoerfer"]
@@ -17,7 +17,7 @@ include = ["/src/", "/tests/", "/README.md", "/LICENSE.md", "/CHANGELOG.md", "/C
 name = "innoge_msgraph_mail"
 
 [dependencies]
-laravel = { package = "laravel-rust", version = "0.1.4", default-features = false }
+laravel = { package = "laravel-rust", version = ">=0.1.4, <0.4", default-features = false }
 base64 = "0.23"
 pkcs8 = { version = "0.11", features = ["encryption", "std"] }
 ring = "0.17"
